@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # Dịch vụ Database (PostgreSQL)
+  db:
+    image: postgres:14-alpine
+    container_name: hamaz-db
+    environment:
+      POSTGRES_DB: hamaz_db
+      POSTGRES_USER: hamaz_user
+      POSTGRES_PASSWORD: hamaz_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - hamaz_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hamaz_user -d hamaz_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Dịch vụ ứng dụng Spring Boot
+  app:
+    container_name: hamaz-app
+    build: . # Build image từ Dockerfile trong thư mục hiện tại
+    depends_on:
+      db:
+        condition: service_healthy # Đợi db health check pass
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/hamaz_db
+      - SPRING_DATASOURCE_USERNAME=hamaz_user
+      - SPRING_DATASOURCE_PASSWORD=hamaz_password
+      - JWT_SECRET=aVeryLongAndSecureSecretKeyForHamazProjectThatShouldBeChanged
+    restart: on-failure
+
+volumes:
+  hamaz_db_data:
